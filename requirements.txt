@@ -1,0 +1,11 @@
+addict==2.4.0
+einops==0.8.2
+numpy==1.26.4
+opencv-python==4.10.0.84
+Pillow==11.3.0
+PyYAML==6.0.3
+requests==2.28.1
+tensorboard==2.21.0
+torch==2.1.0+cu118
+torchvision==0.16.0+cu118
+tqdm==4.68.4

@@ -1,0 +1,106 @@
+name: FFET_x2
+model_type: ImageRestorationModel
+scale: 2
+# set num_gpu: 0 for cpu mode
+num_gpu: 1
+dist: False
+manual_seed: 10
+
+datasets:
+  train:
+    name: DIV2K-sr-train
+    type: PairedImageDataset
+    dataroot_gt: datasets/SISR/train/DIV2K_train_HR
+    dataroot_lq: datasets/SISR/train/DIV2K_train_LR_bicubic/X2
+    io_backend:
+      type: disk
+
+    gt_size: 128
+    use_hflip: true
+    use_rot: true
+
+    # data loader
+    use_shuffle: true
+    num_worker_per_gpu: 12
+    batch_size_per_gpu: 32
+    dataset_enlarge_ratio: 10
+    prefetch_mode: ~
+
+  val:
+    name: Urban100-sr-test
+    type: PairedImageDatasetTest
+    dataroot_gt: datasets/SISR/test/Urban100/HR
+    dataroot_lq: datasets/SISR/test/Urban100/LR_bicubic/X2
+    io_backend:
+      type: disk
+
+# network structures
+network_g:
+  type: FFET
+  up_scale: 2
+  dim: 60
+  groups: 5
+  num: 4
+  
+# path
+path:
+  pretrain_network_g: ~
+  strict_load_g: true
+  resume_state: ~
+
+# training settings
+train:
+  optim_g:
+    type: AdamW
+    lr: !!float 1e-3
+    weight_decay: !!float 0
+    betas: [0.9, 0.999]
+
+
+  scheduler:
+    type: TrueCosineAnnealingLR
+    T_max: 500000
+    eta_min: !!float 1e-7
+
+  total_iter: 500000
+  warmup_iter: -1 # no warm up
+  use_grad_clip: false
+  mixup: false
+
+  # losses
+  pixel_opt:
+    type: L1Loss
+    loss_weight: 1.
+    reduction: mean
+  freq_opt:
+    type: FFTLoss
+    loss_weight: 0.1
+    reduction: mean
+
+# validation settings
+val:
+  val_freq: !!float 6000
+  save_img: False
+
+  max_minibatch: 1
+
+  metrics:
+    psnr: # metric name, can be arbitrary
+      type: calculate_psnr
+      crop_border: 2
+      test_y_channel: true
+    ssim:
+      type: calculate_ssim
+      crop_border: 2
+      test_y_channel: true
+
+
+# logging settings
+logger:
+  print_freq: 200
+  save_checkpoint_freq: !!float 3000
+  use_tb_logger: true
+  wandb:
+    project: ~
+    resume_id: ~
+
